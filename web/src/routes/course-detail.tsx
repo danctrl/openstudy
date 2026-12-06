@@ -135,13 +135,10 @@ export default function CourseDetail() {
       studied: 0.9,
       mastered: 1,
     };
-    // Exclude "upcoming" (no covered_on) from progress denominator
-    const active = courseTopics.filter(
-      (t) => displayStatus(t) !== "upcoming"
-    );
-    if (active.length === 0) return 0;
-    const total = active.reduce((s, t) => s + (weights[t.status] ?? 0), 0);
-    return Math.round((total / active.length) * 100);
+    // Local change: all topics count, also ones not taught yet (upstream excludes "upcoming").
+    if (courseTopics.length === 0) return 0;
+    const total = courseTopics.reduce((s, t) => s + (weights[t.status] ?? 0), 0);
+    return Math.round((total / courseTopics.length) * 100);
   })();
 
   const nextLecture = fb?.next_lecture_at ? new Date(fb.next_lecture_at) : null;

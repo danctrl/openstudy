@@ -155,10 +155,12 @@ async def delete(
         children = await intent.list_recursive(user.id, key)
     except Exception as exc:
         raise HTTPException(500, f"failed to list folder: {exc}") from exc
-    if not children:
-        return {"deleted": []}
     try:
-        await intent.delete(user.id, children)
+        if children:
+            await intent.delete(user.id, children)
+        # dotfiles are not listed, so an empty folder (only `.keep`) has no children;
+        # prune removes the placeholder and the directories left behind
+        await intent.prune_folder(user.id, key)
     except Exception as exc:
         raise HTTPException(500, f"failed to delete folder: {exc}") from exc
     return {"deleted": children}

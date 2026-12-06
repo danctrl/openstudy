@@ -37,6 +37,7 @@ def test_files_intent_module_exports():
         "stat",
         "upload",
         "delete",
+        "prune_folder",
         "signed_url",
         "signed_upload_url",
         "move",

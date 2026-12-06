@@ -408,3 +408,37 @@ async def test_log_uses_paths_array_for_delete(client, db_conn, study_root):
         row = await cur.fetchone()
     assert row is not None
     assert row["course_code"] == "EXAM"
+
+
+# ── prune_folder ─────────────────────────────────────────────────────────────
+
+
+def test_prune_removes_folder_with_only_keep(study_root):
+    from app.services import storage as svc
+
+    (study_root / "KURS" / "_Leer" / "sub").mkdir(parents=True)
+    (study_root / "KURS" / "_Leer" / ".keep").write_bytes(b"")
+    (study_root / "KURS" / "_Leer" / "sub" / ".keep").write_bytes(b"")
+    assert svc._prune_folder_sync(SENTINEL_USER_ID, "KURS/_Leer") is True
+    assert not (study_root / "KURS" / "_Leer").exists()
+    assert (study_root / "KURS").is_dir()
+
+
+def test_prune_keeps_real_files(study_root):
+    from app.services import storage as svc
+
+    d = study_root / "KURS" / "Voll"
+    d.mkdir(parents=True)
+    (d / ".keep").write_bytes(b"")
+    (d / "a.pdf").write_bytes(b"x")
+    assert svc._prune_folder_sync(SENTINEL_USER_ID, "KURS/Voll") is False
+    assert (d / "a.pdf").read_bytes() == b"x"
+
+
+def test_prune_never_touches_user_root(study_root):
+    from app.services import storage as svc
+
+    (study_root / ".keep").write_bytes(b"")
+    assert svc._prune_folder_sync(SENTINEL_USER_ID, "") is False
+    assert study_root.is_dir() and (study_root / ".keep").exists()
+    assert svc._prune_folder_sync(SENTINEL_USER_ID, "../x") is False

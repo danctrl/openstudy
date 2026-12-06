@@ -243,6 +243,28 @@ def _delete_sync(user_id: UUID, paths: list[str]) -> list[str]:
     return deleted
 
 
+def _prune_folder_sync(user_id: UUID, prefix: str) -> bool:
+    """Remove a folder that holds no real files: `.keep` placeholders and the
+    directories left empty go, anything else stays. Never touches the user root."""
+    try:
+        base = _safe_resolve(user_id, prefix)
+    except ValueError:
+        return False
+    if base == _user_root(user_id).resolve() or not base.is_dir():
+        return False
+    for d, _dirs, names in os.walk(base, topdown=False):
+        if ".keep" in names:
+            try:
+                (Path(d) / ".keep").unlink()
+            except OSError as e:
+                log.warning("prune: could not remove placeholder in %s: %s", d, e)
+        try:
+            Path(d).rmdir()
+        except OSError:
+            pass  # still holds files or a symlink
+    return not base.exists()
+
+
 def _move_sync(user_id: UUID, source: str, destination: str) -> None:
     src = _safe_resolve(user_id, source)
     dst = _safe_resolve(user_id, destination)
@@ -305,6 +327,11 @@ async def delete(user_id: UUID, paths: list[str]) -> dict[str, Any]:
     deleted = await asyncio.to_thread(_delete_sync, user_id, paths)
     await _log(user_id, "storage:delete", {"paths": paths, "count": len(deleted)})
     return {"deleted": deleted}
+
+
+async def prune_folder(user_id: UUID, prefix: str) -> bool:
+    """Drop a folder left with only `.keep` placeholders / empty subfolders. Returns True if it is gone."""
+    return await asyncio.to_thread(_prune_folder_sync, user_id, prefix)
 
 
 async def signed_url(user_id: UUID, path: str, expires_in: int = 3600) -> str:

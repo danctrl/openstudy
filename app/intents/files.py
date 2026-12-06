@@ -48,6 +48,10 @@ async def delete(user_id: UUID, paths: list[str]) -> dict[str, Any]:
     return await svc.delete(user_id, paths)
 
 
+async def prune_folder(user_id: UUID, prefix: str) -> bool:
+    return await svc.prune_folder(user_id, prefix)
+
+
 async def signed_url(user_id: UUID, path: str, expires_in: int = 3600) -> str:
     return await svc.signed_url(user_id, path, expires_in)
 

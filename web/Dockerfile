@@ -4,7 +4,7 @@
 # to the openstudy backend container on the internal docker network.
 
 # ─── Stage 1: build ────────────────────────────────────────────────────────
-FROM node:20-alpine AS build
+FROM docker.io/library/node:20-alpine AS build
 
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -38,7 +38,7 @@ COPY scripts ./scripts
 RUN cd web && pnpm build
 
 # ─── Stage 2: serve ────────────────────────────────────────────────────────
-FROM caddy:2-alpine
+FROM docker.io/library/caddy:2-alpine
 
 # Static SPA bundle.
 COPY --from=build /repo/web/dist /srv
